@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Label Lens</title>
+   <link rel="stylesheet" href="style.css" />
+   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+   <link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <body>
+<!-- HOME SCREEN -->
+<div id="home" class="screen active">
+  <nav>
+    <div class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24"><path d="M12 4.5a7.5 7.5 0 100 15 7.5 7.5 0 000-15zM2 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10S2 17.523 2 12zm10-4a1 1 0 011 1v3.586l2.707 2.707a1 1 0 01-1.414 1.414l-3-3A1 1 0 0111 13V9a1 1 0 011-1z"/></svg>
+      </div>
+      Label Lens
+    </div>
+    <div class="nav-actions">
+      <button class="btn-icon" id="compare-btn" title="Compare products" onclick="showCompare()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2v-4M9 21H5a2 2 0 01-2-2v-4m0 0h18"/></svg>
+      </button>
+      <button class="btn-icon" id="settings-btn" title="Settings" onclick="openSettings()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      </button>
+      <button class="btn-icon" id="dark-toggle" title="Toggle dark mode" onclick="toggleDark()">
+        <svg id="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        <svg id="moon-icon" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+      </button>
+    </div>
+  </nav>
+  <div class="home-content">
+    <div class="hero-label fade-up"><span></span> AI-Powered Scanner</div>
+    <h1 class="fade-up fade-up-1">Know what's <em>really</em><br>in your food</h1>
+    <p class="hero-sub fade-up fade-up-2">Upload a product label and get an instant AI-powered breakdown of every ingredient — safety scores, health insights, and plain-English explanations.</p>
+    <div id="api-setup" class="fade-up fade-up-3">
+      <div class="api-banner">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+        Enter your Anthropic API key to enable AI analysis
+      </div>
+      <div class="api-input-wrap">
+        <input type="password" class="api-input" id="api-key-input" placeholder="sk-ant-..." autocomplete="off">
+        <button class="btn btn-primary" onclick="saveApiKey()" style="border-radius:8px;padding:10px 16px">Save</button>
+      </div>
+    </div>
+    <div class="dropzone fade-up fade-up-3" id="dropzone">
+      <div class="dropzone-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/></svg>
+      </div>
+      <h3>Drop your label here</h3>
+      <p>Supports JPG, PNG, WebP — any product label</p>
+      <input type="file" accept="image/*" id="file-input" onchange="handleFileUpload(this.files[0])">
+    </div>
+    <div class="or-divider fade-up fade-up-4">or</div>
+    <div class="upload-actions fade-up fade-up-4">
+      <button class="btn btn-outline" onclick="openCamera()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        Camera
+      </button>
+      <button class="btn btn-ghost" onclick="loadDemo()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        Try Demo
+      </button>
+    </div>
+    <div class="section-title fade-up fade-up-5">Recent Scans</div>
+    <div class="history-grid" id="history-grid"></div>
+    <div class="empty-state" id="empty-history" style="display:none">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" color="var(--text-3)"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+      <p>No scans yet. Upload a label to get started.</p>
+    </div>
+  </div>
+  <input type="file" accept="image/*" capture="environment" id="camera-input" style="display:none" onchange="handleFileUpload(this.files[0])">
+</div>
+<!-- SCANNING SCREEN -->
+<div id="scanning" class="screen">
+  <div class="scan-card">
+    <div class="scan-preview" id="scan-preview-img">
+      <img id="scanning-img" src="" alt="">
+      <div class="scan-line"></div>
+      <div class="scan-corners"></div>
+    </div>
+    <h2 style="font-family:'DM Serif Display',serif;font-size:22px;margin-bottom:6px">Analyzing label…</h2>
+    <p style="font-size:14px;color:var(--text-3);margin-bottom:20px">This takes a few seconds</p>
+    <div class="scan-steps" id="scan-steps">
+      <div class="scan-step" id="step-ocr">
+        <div class="step-icon step-active" id="step-ocr-icon">◌</div>
+        <span>Extracting text with OCR</span>
+      </div>
+      <div class="scan-step" id="step-parse">
+        <div class="step-icon step-pending" id="step-parse-icon">2</div>
+        <span>Parsing ingredients</span>
+      </div>
+      <div class="scan-step" id="step-ai">
+        <div class="step-icon step-pending" id="step-ai-icon">3</div>
+        <span>AI safety analysis</span>
+      </div>
+      <div class="scan-step" id="step-done">
+        <div class="step-icon step-pending" id="step-done-icon">4</div>
+        <span>Generating report</span>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- RESULTS SCREEN -->
+<div id="results" class="screen">
+  <nav>
+    <button class="btn btn-ghost" onclick="goHome()" style="gap:6px;padding:8px 16px;font-size:14px">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      Back
+    </button>
+    <div class="logo" style="font-size:18px">
+      <div class="logo-icon" style="width:28px;height:28px">
+        <svg viewBox="0 0 24 24"><path d="M12 4.5a7.5 7.5 0 100 15 7.5 7.5 0 000-15zM2 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10S2 17.523 2 12zm10-4a1 1 0 011 1v3.586l2.707 2.707a1 1 0 01-1.414 1.414l-3-3A1 1 0 0111 13V9a1 1 0 011-1z"/></svg>
+      </div>
+      Label Lens
+    </div>
+    <div class="nav-actions">
+      <button class="btn-icon" onclick="toggleDark()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+      </button>
+    </div>
+  </nav>
+  <div class="results-content">
+    <!-- Score -->
+    <div class="score-ring-wrap fade-up card" id="score-card">
+      <div style="font-size:13px;color:var(--text-3);font-weight:600;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:16px">Safety Score</div>
+      <div class="score-ring-container">
+        <svg viewBox="0 0 160 160">
+          <circle class="score-ring-bg" cx="80" cy="80" r="68"/>
+          <circle class="score-ring-fill" id="score-ring-fill" cx="80" cy="80" r="68" stroke-dasharray="427" stroke-dashoffset="427"/>
+        </svg>
+        <div class="score-number">
+          <span class="score-num" id="score-num">—</span>
+          <span class="score-denom">/10</span>
+        </div>
+      </div>
+      <div class="score-label" id="score-label">Analyzing…</div>
+      <!-- Kid mode toggle -->
+      <div id="kidmode-wrap" style="margin-top:16px;display:none">
+        <div class="kidmode-score" id="kidmode-emoji">🌱</div>
+        <div class="kidmode-bar"><div class="kidmode-bar-fill" id="kidmode-fill"></div></div>
+        <p style="font-size:13px;color:var(--text-3);margin-top:8px" id="kidmode-text"></p>
+      </div>
+    </div>
+    <!-- Insight -->
+    <div class="insight-box fade-up fade-up-1" id="insight-box">
+      <div class="insight-icon">
+        <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20A10 10 0 0012 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+      </div>
+      <div class="insight-text">
+        <h4>AI Health Insight</h4>
+        <p id="insight-text">Loading analysis…</p>
+      </div>
+    </div>
+    <!-- Warnings -->
+    <div class="warning-box fade-up fade-up-2" id="warnings-box" style="display:none">
+      <h4>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L1 21h22L12 2zm1 14h-2v-5h2v5zm0 3h-2v-2h2v2z"/></svg>
+        Warnings
+      </h4>
+      <div class="warning-tags" id="warning-tags"></div>
+    </div>
+    <!-- GREENWASHING -->
+    <div id="greenwash-box" class="greenwash-box fade-up fade-up-2" style="display:none">
+      <div class="greenwash-header">
+        <div class="greenwash-icon">🔍</div>
+        <div class="greenwash-title">Possible Greenwashing Detected</div>
+      </div>
+      <div class="greenwash-claims" id="greenwash-claims"></div>
+      <div class="greenwash-verdict" id="greenwash-verdict"></div>
+    </div>
+    <!-- CLIMATE IMPACT -->
+    <div class="eco-section fade-up fade-up-3" id="eco-section" style="display:none">
+      <h3 style="font-size:16px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px;color:var(--text)">🌍 Environmental Impact</h3>
+      <div class="eco-card">
+        <div class="eco-header">
+          <div class="eco-planet" id="eco-planet-icon">🌱</div>
+          <div>
+            <div class="eco-title" id="eco-title">Calculating…</div>
+            <div class="eco-subtitle" id="eco-subtitle">Climate impact assessment</div>
+          </div>
+          <span class="eco-impact-badge" id="eco-badge">—</span>
+        </div>
+        <div class="eco-meter">
+          <div class="eco-meter-track"><div class="eco-meter-fill" id="eco-meter-fill" style="width:0%"></div></div>
+          <div class="eco-meter-labels"><span>Low impact</span><span>Medium</span><span>High impact</span></div>
+        </div>
+        <div class="eco-summary" id="eco-summary">Analyzing environmental footprint…</div>
+        <div class="eco-breakdown" id="eco-breakdown"></div>
+      </div>
+    </div>
+    <!-- Ingredients -->
+    <div class="ingredients-section fade-up fade-up-4">
+      <h3>
+        Ingredients
+        <span class="ing-count" id="ing-count">0</span>
+      </h3>
+      <div id="ingredients-list"></div>
+    </div>
+    <!-- Compare Section -->
+    <div class="compare-section fade-up fade-up-4" id="compare-section" style="display:none">
+      <h3 style="font-size:16px;font-weight:600;margin-bottom:12px">Compare with Another Product</h3>
+      <div class="compare-card" id="compare-result-card"></div>
+    </div>
+    <!-- Raw Text -->
+    <div class="fade-up fade-up-5">
+      <button class="collapsible-btn" onclick="toggleCollapsible('raw-text')">
+        <span>Extracted Label Text</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="collapsible-content" id="raw-text">
+        <div class="card" style="border-radius:var(--radius-sm)">
+          <pre id="raw-text-content" style="font-size:12px;color:var(--text-2);white-space:pre-wrap;word-break:break-word;line-height:1.6;font-family:monospace"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+  <button class="fab" onclick="goHome()" title="New scan">
+    <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12l7-7 7 7"/></svg>
+  </button>
+</div>
+<!-- INGREDIENT MODAL -->
+<div class="modal-overlay" id="ingredient-modal" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modal-name">Ingredient</div>
+    <div class="modal-subtitle" id="modal-category">Category</div>
+    <div class="modal-section">
+      <h5>What is it?</h5>
+      <p id="modal-what"></p>
+    </div>
+    <div class="modal-section">
+      <h5>Why is it used?</h5>
+      <p id="modal-why"></p>
+    </div>
+    <div class="modal-section">
+      <h5>Health effects</h5>
+      <p id="modal-effects"></p>
+    </div>
+    <div class="modal-section">
+      <h5>Risk level</h5>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
+        <div class="risk-bar" style="flex:1"><div class="risk-fill" id="modal-risk-fill"></div></div>
+        <span style="font-size:13px;font-weight:600" id="modal-risk-label"></span>
+      </div>
+    </div>
+    <button class="btn btn-ghost" style="width:100%;justify-content:center;margin-top:8px" onclick="document.getElementById('ingredient-modal').classList.remove('open')">Close</button>
+  </div>
+</div>
+<!-- COMPARE MODAL -->
+<div class="modal-overlay" id="compare-modal" onclick="closeCompareModal(event)">
+  <div class="modal" style="max-height:90vh">
+    <div class="modal-handle"></div>
+    <h3 style="font-family:'DM Serif Display',serif;font-size:22px;margin-bottom:16px">Compare Products</h3>
+    <p style="font-size:14px;color:var(--text-3);margin-bottom:16px">Upload a second product to compare with your current scan</p>
+    <div class="compare-drop" id="compare-drop">
+      <div style="font-size:32px;margin-bottom:8px">📷</div>
+      <div>Tap to upload second label</div>
+      <input type="file" accept="image/*" onchange="handleCompareUpload(this.files[0])">
+    </div>
+    <div id="compare-status" style="margin-top:12px;font-size:14px;color:var(--text-3);text-align:center"></div>
+  </div>
+</div>
+<!-- SETTINGS PANEL -->
+<div class="settings-panel" id="settings-panel">
+  <div class="settings-header">
+    <h3>Settings</h3>
+    <button class="btn-icon" onclick="closeSettings()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="settings-group">
+    <h4>Display</h4>
+    <div class="setting-item">
+      <span class="setting-label">Dark mode</span>
+      <button class="toggle" id="dark-toggle-s" onclick="toggleDark()"></button>
+    </div>
+    <div class="setting-item">
+      <span class="setting-label">Kid-safe mode</span>
+      <button class="toggle" id="kid-toggle" onclick="toggleKidMode()"></button>
+    </div>
+  </div>
+  <div class="settings-group">
+    <h4>Allergies & Preferences</h4>
+    <p style="font-size:13px;color:var(--text-3);margin-bottom:10px">Select your allergies for highlighted warnings:</p>
+    <div class="allergy-tags" id="allergy-tags">
+      <div class="allergy-tag" onclick="toggleAllergy(this)">Gluten</div>
+      <div class="allergy-tag" onclick="toggleAllergy(this)">Dairy</div>
+      <div class="allergy-tag" onclick="toggleAllergy(this)">Nuts</div>
+      <div class="allergy-tag" onclick="toggleAllergy(this)">Soy</div>
+      <div class="allergy-tag" onclick="toggleAllergy(this)">Eggs</div>
+      <div class="allergy-tag" onclick="toggleAllergy(this)">Shellfish</div>
+      <div class="allergy-tag" onclick="toggleAllergy(this)">Sugar</div>
+      <div class="allergy-tag" onclick="toggleAllergy(this)">Artificial Colors</div>
+    </div>
+  </div>
+  <div class="settings-group">
+    <h4>API Key</h4>
+    <input type="password" class="api-input" id="api-key-settings" placeholder="sk-ant-..." style="width:100%;margin-bottom:8px">
+    <button class="btn btn-primary" style="width:100%;justify-content:center;border-radius:8px" onclick="saveApiKeySettings()">Save Key</button>
+  </div>
+</div>
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

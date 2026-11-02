@@ -1,0 +1,219 @@
+.settings-page {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 80px 24px;
+}
+
+
+/* HEADER */
+
+.settings-header {
+  text-align: center;
+  margin-bottom: 50px;
+}
+
+.settings-header .section-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  opacity: 0.55;
+}
+
+.settings-header h1 {
+  font-size: 48px;
+  line-height: 1.1;
+  margin: 15px 0;
+}
+
+.settings-header h1 span {
+  display: block;
+}
+
+.settings-header p {
+  opacity: 0.65;
+  line-height: 1.7;
+}
+
+
+/* CARD */
+
+.settings-card {
+  padding: 28px;
+  margin-bottom: 18px;
+  border: 1px solid #e8e8e8;
+  border-radius: 18px;
+  background: white;
+}
+
+.settings-card-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+  margin-bottom: 22px;
+}
+
+.settings-icon {
+  width: 45px;
+  height: 45px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: #f5f5f5;
+  font-size: 20px;
+}
+
+.settings-card-header h2 {
+  margin: 2px 0 5px;
+  font-size: 19px;
+}
+
+.settings-card-header p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  opacity: 0.6;
+}
+
+
+/* SELECT */
+
+.settings-select {
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  background: white;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+
+/* ALLERGIES */
+
+.allergy-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  resize: vertical;
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.allergy-input:focus {
+  border-color: #999;
+}
+
+.settings-hint {
+  display: block;
+  margin-top: 8px;
+  font-size: 11px;
+  opacity: 0.5;
+}
+
+
+/* AI STATUS */
+
+.backend-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px;
+  border-radius: 12px;
+  background: #f7f7f7;
+}
+
+.status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #65a765;
+}
+
+.backend-status strong {
+  display: block;
+  font-size: 13px;
+}
+
+.backend-status p {
+  margin: 3px 0 0;
+  font-size: 11px;
+  opacity: 0.55;
+}
+
+
+/* SAVE */
+
+.settings-save-area {
+  display: flex;
+  justify-content: flex-end;
+  margin: 25px 0 40px;
+}
+
+.save-settings-btn {
+  border: none;
+  padding: 13px 22px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+
+/* DATA */
+
+.danger-card {
+  margin-top: 10px;
+}
+
+.clear-history-btn {
+  padding: 11px 16px;
+  border: 1px solid #ddd;
+  border-radius: 9px;
+  background: white;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+
+/* BACK */
+
+.settings-back-btn {
+  display: block;
+  margin: 35px auto 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 13px;
+  opacity: 0.6;
+}
+
+
+/* MOBILE */
+
+@media (max-width: 700px) {
+
+  .settings-page {
+    padding: 50px 18px;
+  }
+
+  .settings-header h1 {
+    font-size: 36px;
+  }
+
+  .settings-card {
+    padding: 21px;
+  }
+
+  .settings-save-area {
+    justify-content: stretch;
+  }
+
+  .save-settings-btn {
+    width: 100%;
+  }
+}

@@ -1,0 +1,38 @@
+# Render Blueprint (optional). MySQL is not provided by Render: point DB_URL at a managed MySQL 8 server.
+services:
+  - type: web
+    name: label-lens
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        sync: false
+      - key: GROQ_VISION_MODEL
+        sync: false
+      - key: FALLBACK_LLM_API_KEY
+        sync: false
+      - key: FALLBACK_LLM_MODEL
+        sync: false
+      - key: FALLBACK_LLM_VISION_MODEL
+        sync: false
+      - key: FALLBACK_LLM_BASE_URL
+        sync: false
+      - key: FALLBACK_LLM_PROVIDER_NAME
+        sync: false
+      - key: PRODUCT_LOOKUP_USER_AGENT
+        sync: false
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: AUTH_COOKIE_SECURE
+        value: "true"
+      - key: ANALYSIS_RATE_LIMIT_SECONDS
+        value: "60"

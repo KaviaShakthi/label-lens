@@ -1,0 +1,34 @@
+# Label Lens repository ignores
+
+# Secrets: real configuration never goes into Git (the .env.example templates do)
+.env
+.env.*
+!.env.example
+**/.env
+
+# Local data: H2 database with personal data, OCR model download, logs
+label-lens-backend/data/
+label-lens-backend/tessdata/
+*.mv.db
+*.trace.db
+*.log
+**/hs_err_pid*.log
+**/replay_pid*.log
+
+# Build output and dependencies
+**/node_modules/
+**/target/
+**/dist/
+
+# Local test material, backups and archives
+test-assets/
+_backup_before_upgrade_*/
+*.zip
+
+# IDE and OS files
+.idea/
+**/.idea/
+.vscode/
+**/.vscode/
+.DS_Store
+Thumbs.db

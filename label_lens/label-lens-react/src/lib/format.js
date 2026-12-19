@@ -36,17 +36,17 @@ export const SUITABILITY = {
 };
 
 export const EVIDENCE_LEVEL = {
-  established: { label: "Established concern", tone: "bad" },
-  limited: { label: "Limited evidence", tone: "warn" },
-  context_dependent: { label: "Depends on context", tone: "info" },
+  established: { label: "Well-known concern", tone: "bad" },
+  limited: { label: "Some evidence", tone: "warn" },
+  context_dependent: { label: "Depends on use", tone: "info" },
 };
 
 export const CLAIM_ASSESSMENT = {
-  supported: { label: "Supported", tone: "good", icon: "check-circle" },
-  partially_supported: { label: "Partly supported", tone: "info", icon: "info" },
-  unverifiable: { label: "Can't be verified", tone: "neutral", icon: "help-circle" },
-  potentially_misleading: { label: "Potentially misleading", tone: "warn", icon: "alert-triangle" },
-  contradicted: { label: "Contradicted by label", tone: "bad", icon: "x-circle" },
+  supported: { label: "Backed by the label", tone: "good", icon: "check-circle" },
+  partially_supported: { label: "Partly backed", tone: "info", icon: "info" },
+  unverifiable: { label: "Can't check from the label", tone: "neutral", icon: "help-circle" },
+  potentially_misleading: { label: "Could be misleading", tone: "warn", icon: "alert-triangle" },
+  contradicted: { label: "The label says otherwise", tone: "bad", icon: "x-circle" },
 };
 
 export const RECYCLABILITY = {
@@ -57,11 +57,11 @@ export const RECYCLABILITY = {
 };
 
 export const DEPENDS_ON = {
-  concentration: "Concentration",
-  exposure: "Exposure",
-  individual_sensitivity: "Individual sensitivity",
-  source_or_processing: "Source / processing",
-  amount_consumed: "Amount consumed",
+  concentration: "How much is in it",
+  exposure: "How you use it",
+  individual_sensitivity: "Your sensitivity",
+  source_or_processing: "How it's made",
+  amount_consumed: "How much you have",
 };
 
 export const CONFLICT_TYPES = {
@@ -69,8 +69,8 @@ export const CONFLICT_TYPES = {
   sensitivity: "Sensitivity",
   dietary: "Dietary",
   preference: "Preference",
-  health_consideration: "Health consideration",
-  avoid_list: "Avoid list",
+  health_consideration: "Health note",
+  avoid_list: "On your avoid list",
 };
 
 export const SOURCES = {

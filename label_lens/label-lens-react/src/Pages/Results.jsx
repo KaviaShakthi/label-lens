@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import Icon from "../Components/Icon";
 import { Alert, Badge, Button, EmptyState, ErrorState, Skeleton, SkeletonCard } from "../Components/ui";
-import { AUDIENCES, formatDate, SUITABILITY } from "../lib/format";
+import { AUDIENCES, CONFLICT_TYPES, formatDate, SUITABILITY } from "../lib/format";
 import { scanApi } from "../Service/api";
 import {
   AlternativesSection,
@@ -15,14 +15,30 @@ import {
 } from "./results/Sections";
 
 const NAV = [
-  ["label", "Label"],
   ["suitability", "For you"],
   ["ingredients", "Ingredients"],
-  ["claims", "Claims"],
   ["alternatives", "Alternatives"],
+  ["claims", "Claims"],
   ["packaging", "Disposal"],
-  ["evidence", "Evidence"],
+  ["label", "Label text"],
+  ["evidence", "How we checked"],
 ];
+
+/** The two or three things that decided the verdict, shown at the top of the page. */
+function mainReasons(suitability) {
+  if (suitability.conflicts?.length) {
+    return suitability.conflicts.slice(0, 3).map((conflict) => ({
+      icon: "alert-triangle",
+      tone: ["allergy", "sensitivity"].includes(conflict.type) ? "bad" : "warn",
+      text: conflict.ingredient || conflict.profileItem,
+      tag: CONFLICT_TYPES[conflict.type],
+    }));
+  }
+  if (suitability.status === "suitable") {
+    return (suitability.matches ?? []).slice(0, 2).map((text) => ({ icon: "check-circle", tone: "good", text }));
+  }
+  return (suitability.concerns ?? []).slice(0, 2).map((text) => ({ icon: "help-circle", tone: "warn", text }));
+}
 
 function isValidScan(scan) {
   const a = scan?.analysis;
@@ -127,10 +143,11 @@ export default function Results() {
   const audience = AUDIENCES.find((x) => x.value === scan.audience)?.label;
   const stats = [
     { label: "Potentially harmful", value: a.harmfulIngredients.length, tone: "bad", href: "#ingredients" },
-    { label: "Need context", value: a.ingredientsOfConcern.length, tone: "warn", href: "#ingredients" },
-    { label: "Useful", value: a.goodIngredients.length, tone: "good", href: "#ingredients" },
-    { label: "Questionable claims", value: flaggedClaims, tone: flaggedClaims ? "warn" : "neutral", href: "#claims" },
+    { label: "Depends on use", value: a.ingredientsOfConcern.length, tone: "warn", href: "#ingredients" },
+    { label: "Good ingredients", value: a.goodIngredients.length, tone: "good", href: "#ingredients" },
+    { label: "Claims to check", value: flaggedClaims, tone: flaggedClaims ? "warn" : "neutral", href: "#claims" },
   ];
+  const reasons = mainReasons(a.userSuitability);
 
   return (
     <div className="page results-page">
@@ -155,7 +172,7 @@ export default function Results() {
         <div className="summary-body">
           <div className="summary-meta">
             <span>{scan.categoryLabel}</span>
-            {a.productType && <span>· {a.productType}</span>}
+            {a.productType && a.productType.toLowerCase() !== (scan.categoryLabel ?? "").toLowerCase() && <span>· {a.productType}</span>}
             {audience && <span>· For: {audience}</span>}
             <span>· {formatDate(scan.scannedAt)}</span>
           </div>
@@ -164,6 +181,19 @@ export default function Results() {
             <Icon name={status.icon} size={20} />
             <strong>{status.long}</strong>
           </div>
+          {reasons.length > 0 && (
+            <ul className="summary-reasons" aria-label="Main reasons">
+              {reasons.map((reason, index) => (
+                <li key={index} className={`tone-${reason.tone}`}>
+                  <Icon name={reason.icon} size={16} />
+                  <span className="reason-text">
+                    {reason.text}
+                    {reason.tag && <Badge tone={reason.tone}>{reason.tag}</Badge>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
           <p className="summary-text">{a.overallSummary}</p>
           <div className="summary-stats">
             {stats.map((stat) => (
@@ -178,7 +208,7 @@ export default function Results() {
 
       {a.confidenceAndEvidence.overallConfidence === "low" && (
         <Alert tone="warn" title="Low-confidence analysis">
-          The label text or AI response was limited. Read the Evidence & limitations section before relying on this result.
+          The label text or the AI's answer was limited. See “How we checked” at the end before relying on this result.
         </Alert>
       )}
 
@@ -190,12 +220,12 @@ export default function Results() {
         ))}
       </nav>
 
-      <LabelInfoSection scan={scan} />
       <SuitabilitySection analysis={a} profileFieldsUsed={scan.profileFieldsUsed} />
       <IngredientsSection analysis={a} ingredientsText={scan.ingredientsText} />
-      <ClaimsSection analysis={a} />
       <AlternativesSection scanId={scan.id} initial={scan.alternatives} />
+      <ClaimsSection analysis={a} />
       <PackagingSection analysis={a} />
+      <LabelInfoSection scan={scan} />
       <EvidenceSection scan={scan} />
 
       <div className="results-footer">

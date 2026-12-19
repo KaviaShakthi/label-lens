@@ -43,7 +43,7 @@ export function SuitabilitySection({ analysis, profileFieldsUsed }) {
   const meta = SUITABILITY[s.status] ?? SUITABILITY.insufficient_information;
   return (
     <section className="result-section" aria-labelledby="sec-suitability" id="suitability">
-      <SectionHeader icon="target" title="Is it right for you?" id="sec-suitability" subtitle="Compared with the preferences in your profile." action={<Badge tone="neutral" icon="sparkles">AI + Label Lens checks</Badge>} />
+      <SectionHeader icon="target" title="Is it right for you?" id="sec-suitability" subtitle="Compared with the preferences in your profile." action={<Badge tone="neutral" icon="sparkles">AI + automatic checks</Badge>} />
       <div className={`verdict verdict-${meta.tone}`}>
         <span className="verdict-icon">
           <Icon name={meta.icon} size={28} />
@@ -56,14 +56,14 @@ export function SuitabilitySection({ analysis, profileFieldsUsed }) {
       </div>
 
       {s.adjustments?.length > 0 && (
-        <Alert tone="info" title="Checked by Label Lens">
+        <Alert tone="info" title="Double-checked automatically">
           {s.adjustments.join(" ")}
         </Alert>
       )}
 
       {s.conflicts?.length > 0 && (
         <div className="subsection">
-          <h4>Conflicts with your profile</h4>
+          <h4>What doesn't match your profile</h4>
           <ul className="conflict-list">
             {s.conflicts.map((conflict, index) => (
               <li key={index} className="conflict">
@@ -73,7 +73,7 @@ export function SuitabilitySection({ analysis, profileFieldsUsed }) {
                     {CONFLICT_TYPES[conflict.type] ?? "Conflict"}
                   </Badge>
                   {conflict.source === "label_lens_check" && (
-                    <Badge tone="info" icon="shield-check">Text match</Badge>
+                    <Badge tone="info" icon="shield-check">Found in the text</Badge>
                   )}
                 </div>
                 <p>{conflict.explanation}</p>
@@ -99,7 +99,7 @@ export function SuitabilitySection({ analysis, profileFieldsUsed }) {
         )}
         {s.allergensPresent?.length > 0 && (
           <div className="mini-card">
-            <h4>Reported allergens or sensitivities present</h4>
+            <h4>Allergens found</h4>
             <div className="chip-row">
               {s.allergensPresent.map((item) => (
                 <Badge key={item} tone="bad">{item}</Badge>
@@ -109,7 +109,7 @@ export function SuitabilitySection({ analysis, profileFieldsUsed }) {
         )}
         {s.missingInformation?.length > 0 && (
           <div className="mini-card">
-            <h4>Missing information</h4>
+            <h4>What we couldn't tell</h4>
             <List items={s.missingInformation} icon="help-circle" tone="neutral" />
           </div>
         )}
@@ -144,9 +144,9 @@ function HarmfulCard({ item }) {
         <dl className="details">
           <Detail label="Why it's flagged">{item.reason}</Detail>
           <Detail label="Potential concerns">{item.concerns}</Detail>
-          <Detail label="Exposure & concentration">{item.exposureNotes}</Detail>
+          <Detail label="How much and how it's used">{item.exposureNotes}</Detail>
           <Detail label="Your profile">{item.allergyConflictNote}</Detail>
-          <Detail label="Evidence">{item.evidence}</Detail>
+          <Detail label="Where this comes from">{item.evidence}</Detail>
         </dl>
       </Disclosure>
     </article>
@@ -185,10 +185,10 @@ function ConcernCard({ item }) {
         </div>
       </div>
       <p>{item.plainExplanation || item.whyContextNeeded}</p>
-      <Disclosure summary="What context is needed">
+      <Disclosure summary="Why it depends">
         <dl className="details">
-          <Detail label="Why more context is needed">{item.whyContextNeeded}</Detail>
-          <Detail label="Missing information">{item.missingInformation}</Detail>
+          <Detail label="Why it depends">{item.whyContextNeeded}</Detail>
+          <Detail label="What we couldn't tell">{item.missingInformation}</Detail>
         </dl>
       </Disclosure>
     </article>
@@ -208,16 +208,16 @@ export function IngredientsSection({ analysis, ingredientsText }) {
     },
     {
       key: "concern",
-      title: "Needs more context",
+      title: "Depends on how it's used",
       icon: "help-circle",
       tone: "warn",
       items: analysis.ingredientsOfConcern,
-      empty: "No ingredients needing extra context were identified.",
+      empty: "Nothing here depends on how much you use.",
       Card: ConcernCard,
     },
     {
       key: "good",
-      title: "Useful ingredients",
+      title: "Good ingredients",
       icon: "thumbs-up",
       tone: "good",
       items: analysis.goodIngredients,
@@ -227,7 +227,7 @@ export function IngredientsSection({ analysis, ingredientsText }) {
   ];
   return (
     <section className="result-section" aria-labelledby="sec-ingredients" id="ingredients">
-      <SectionHeader icon="flask" title="Ingredients" id="sec-ingredients" subtitle="What stands out, in plain language. Tap a card for details." action={<Badge tone="neutral" icon="sparkles">AI interpretation</Badge>} />
+      <SectionHeader icon="flask" title="Ingredients" id="sec-ingredients" subtitle="What stands out, in plain language. Tap a card for details." action={<Badge tone="neutral" icon="sparkles">AI summary</Badge>} />
       {groups.map((group) => (
         <div key={group.key} className="ing-group">
           <h3 className={`group-title tone-${group.tone}`}>
@@ -245,7 +245,7 @@ export function IngredientsSection({ analysis, ingredientsText }) {
           )}
         </div>
       ))}
-      <Disclosure summary="Full ingredient list used for this analysis" className="full-list">
+      <Disclosure summary="Show the full ingredient list" className="full-list">
         <p className="mono small">{ingredientsText}</p>
       </Disclosure>
     </section>
@@ -258,7 +258,7 @@ export function ClaimsSection({ analysis }) {
   const claims = analysis.greenwashingAnalysis;
   return (
     <section className="result-section" aria-labelledby="sec-claims" id="claims">
-      <SectionHeader icon="search" title="Marketing claims" id="sec-claims" subtitle="Claims on the pack compared with the label's own information." action={<Badge tone="neutral" icon="sparkles">AI interpretation</Badge>} />
+      <SectionHeader icon="search" title="Marketing claims" id="sec-claims" subtitle="What the pack says, checked against what's actually in it." action={<Badge tone="neutral" icon="sparkles">AI summary</Badge>} />
       {claims.length === 0 ? (
         <EmptyState icon="tag" title="No marketing claims found">
           No claims were found in the label text or photos provided. Claims elsewhere on the pack weren't checked.
@@ -276,10 +276,10 @@ export function ClaimsSection({ analysis }) {
                 <p>{claim.explanation}</p>
                 {claim.evidenceNeeded && (
                   <p className="small muted">
-                    <strong>Evidence that would confirm it:</strong> {claim.evidenceNeeded}
+                    <strong>What would prove it:</strong> {claim.evidenceNeeded}
                   </p>
                 )}
-                <span className="claim-source">Found in: {SOURCES[claim.source] ?? claim.source}</span>
+                <span className="claim-source">Seen on: {SOURCES[claim.source] ?? claim.source}</span>
               </li>
             );
           })}
@@ -307,7 +307,7 @@ export function PackagingSection({ analysis }) {
   const p = analysis.packagingDisposal;
   return (
     <section className="result-section" aria-labelledby="sec-packaging" id="packaging">
-      <SectionHeader icon="recycle" tone="good" title="Packaging disposal guide" id="sec-packaging" subtitle="Based only on materials stated on the label or in a product database." action={<Badge tone="neutral" icon="sparkles">AI interpretation</Badge>} />
+      <SectionHeader icon="recycle" tone="good" title="Packaging disposal guide" id="sec-packaging" subtitle="Based only on materials stated on the label or in a product database." action={<Badge tone="neutral" icon="sparkles">AI summary</Badge>} />
       {!p.identified ? (
         <div className="packaging-unknown">
           <Alert tone="info" title="More information needed">
@@ -429,7 +429,7 @@ export function AlternativesSection({ scanId, initial }) {
         icon="shield-check"
         title="Verified alternatives"
         id="sec-alternatives"
-        subtitle="Products from an open product database that may suit your preferences better."
+        subtitle="Similar products from an open product database that may suit you better."
         action={
           data && !state.loading ? (
             <Button size="sm" variant="ghost" icon="refresh" onClick={() => load(true)}>
@@ -453,12 +453,9 @@ export function AlternativesSection({ scanId, initial }) {
       ) : data?.status === "found" ? (
         <>
           {data.criteria?.length > 0 && (
-            <div className="criteria">
-              <span className="muted small">Matched on:</span>
-              {data.criteria.map((criterion) => (
-                <Badge key={criterion} tone="neutral">{criterion}</Badge>
-              ))}
-            </div>
+            <Disclosure summary="How we picked these" className="criteria-disclosure">
+              <List items={data.criteria} icon="check" tone="neutral" />
+            </Disclosure>
           )}
           <div className="alt-grid">
             {data.products.map((product) => (
@@ -478,10 +475,10 @@ export function AlternativesSection({ scanId, initial }) {
                   </div>
                 )}
                 <div>
-                  <h5>Why it may be a better match</h5>
+                  <h5>Why it may suit you better</h5>
                   <List items={product.whyBetterMatch} icon="check" tone="good" />
                 </div>
-                <Disclosure summary="Differences & ingredients">
+                <Disclosure summary="Compare ingredients">
                   <List items={product.differences} icon="layers" tone="neutral" />
                   <p className="mono small ing-text">{product.ingredientsText}</p>
                   <List items={product.cautions} icon="info" tone="warn" />
@@ -511,8 +508,8 @@ export function AlternativesSection({ scanId, initial }) {
 /* ------------------------------------------------------------------ verbatim label information */
 
 const SOURCE_TEXT = {
-  ocr: "Read from your photo by OCR and checked by you",
-  vision: "Read from your photo by an AI image reader (OCR could not read it) and checked by you",
+  ocr: "Read from your photo and checked by you",
+  vision: "Read from your photo by our AI reader and checked by you",
   manual: "Typed by you",
   database: "From a product database record, checked by you",
   legacy: "Saved by an earlier version of Label Lens",
@@ -536,19 +533,21 @@ export function LabelInfoSection({ scan }) {
         title="From the label"
         id="sec-label"
         subtitle={SOURCE_TEXT[info.source] ?? "Label text used for this analysis"}
-        action={<Badge tone="good" icon="check-circle">Verified label text</Badge>}
+        action={<Badge tone="good" icon="check-circle">Checked by you</Badge>}
       />
-      <dl className="label-facts">
-        {rows.map(([label, value, className]) => (
-          <div key={label} className="label-fact">
-            <dt>{label}</dt>
-            <dd className={className ?? ""}>{value}</dd>
-          </div>
-        ))}
-      </dl>
+      <Disclosure summary="Show the text from the label" className="label-disclosure">
+        <dl className="label-facts">
+          {rows.map(([label, value, className]) => (
+            <div key={label} className="label-fact">
+              <dt>{label}</dt>
+              <dd className={className ?? ""}>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </Disclosure>
       <p className="fine-print">
-        <Icon name="info" size={14} /> This is the text as it appears on the label. Everything marked “AI interpretation”
-        below is generated from it and may contain mistakes.
+        <Icon name="info" size={14} /> This is the text exactly as it appears on the label. The AI summaries above are
+        based on it and may contain mistakes.
       </p>
     </section>
   );
@@ -568,14 +567,14 @@ export function EvidenceSection({ scan }) {
   }[c.ingredientListCompleteness];
   const processing = scan.processing ?? {};
   const source = {
-    ocr: "OCR, checked by you",
-    vision: "AI image reader (OCR failed), checked by you",
+    ocr: "Read from your photo, checked by you",
+    vision: "Read by our AI reader (photo was hard to read), checked by you",
     database: "Product database record",
     manual: "Typed by you",
   }[processing.extractionMethod ?? scan.textSource] ?? "Unknown";
   return (
     <section className="result-section" aria-labelledby="sec-evidence" id="evidence">
-      <SectionHeader icon="file-text" tone="neutral" title="Evidence & limitations" id="sec-evidence" subtitle="How this analysis was produced and what it can't tell you." />
+      <SectionHeader icon="file-text" tone="neutral" title="How we checked" id="sec-evidence" subtitle="Where this result comes from and what it can't tell you." />
       <div className="evidence-grid">
         <div className="mini-card">
           <h4>Confidence</h4>
@@ -594,7 +593,7 @@ export function EvidenceSection({ scan }) {
         <div className="mini-card">
           <h4>Text source</h4>
           <strong>{source}</strong>
-          {scan.ocrConfidence != null && <span className="muted small">OCR confidence {scan.ocrConfidence}%</span>}
+          {scan.ocrConfidence != null && <span className="muted small">Photo reading {scan.ocrConfidence}% clear</span>}
         </div>
         <div className="mini-card">
           <h4>Validation</h4>
@@ -618,11 +617,10 @@ export function EvidenceSection({ scan }) {
         </div>
       )}
       {c.basis?.length > 0 && (
-        <div className="mini-card">
-          <h4>Based on</h4>
+        <Disclosure summary="What this result is based on">
           <List items={c.basis} icon="check" tone="neutral" />
           {c.notes && <p className="small muted">{c.notes}</p>}
-        </div>
+        </Disclosure>
       )}
 
     </section>

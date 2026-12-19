@@ -1,35 +1,55 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Icon from "../Components/Icon";
-import { Alert, Badge, Button, ChoiceChips, ErrorState, Field, Skeleton, Spinner } from "../Components/ui";
+import { Alert, Badge, Button, ChoiceChips, Disclosure, ErrorState, Field, Skeleton, Spinner } from "../Components/ui";
 import { AUDIENCES, CATEGORIES } from "../lib/format";
 import { loadImage, prepareUpload, validateImageFile } from "../lib/image";
-import { assessText, countIngredients } from "../lib/labelText";
+import { assessText, countIngredients, guessCategory } from "../lib/labelText";
 import { extractionApi, productApi, scanApi } from "../Service/api";
 
 const STEPS = ["Add photo", "Check text", "Analyse"];
 const SOURCE_LABELS = {
-  ocr: { label: "Read by OCR", icon: "scan" },
-  vision: { label: "Read by AI image reader", icon: "sparkles" },
-  database: { label: "Product database", icon: "shield-check" },
-  manual: { label: "Typed by you", icon: "edit" },
+  ocr: { label: "Read from your photo", icon: "scan", tone: "info" },
+  vision: { label: "Read by AI, please check", icon: "sparkles", tone: "warn" },
+  database: { label: "From a product database", icon: "shield-check", tone: "info" },
+  manual: { label: "Typed by you", icon: "edit", tone: "info" },
 };
 const OCR_STATUS = {
-  LOW_CONFIDENCE: "low confidence",
-  INSUFFICIENT_TEXT: "too little text",
-  GARBLED: "garbled text",
-  NO_TEXT: "no text found",
-  FAILED: "OCR error",
-  UNAVAILABLE: "OCR unavailable",
+  LOW_CONFIDENCE: "the text was unclear",
+  INSUFFICIENT_TEXT: "only a little text was found",
+  GARBLED: "the text came out jumbled",
+  NO_TEXT: "no text was found",
+  FAILED: "the text reader had a problem",
+  UNAVAILABLE: "the text reader isn't available",
 };
 const EMPTY_FIELDS = { ingredients: "", nutrition: "", allergens: "", warnings: "", manufacturer: "", other: "" };
-const EXTRACTION_ERROR_TITLES = {
-  EXTRACTION_FAILED: "We couldn't read this label",
-  VISION_UNAVAILABLE: "The AI image reader is busy",
-  AI_RATE_LIMITED: "The AI image reader is busy",
-  AI_UNAVAILABLE: "The AI image reader is busy",
-  EXTRACTION_RATE_LIMITED: "Too many uploads",
-};
+const EXTRA_FIELDS = ["allergens", "warnings", "nutrition", "manufacturer", "other"];
+
+/** Plain-language title and advice for a failed upload; the server's full message stays available under "Details". */
+function describeExtractionError(error) {
+  switch (error?.code) {
+    case "EXTRACTION_FAILED":
+      return {
+        title: "We couldn't read this photo",
+        advice: "Try again with the ingredient list filling the frame, in good light and without glare. Or type the ingredients instead.",
+        details: error.message,
+      };
+    case "VISION_UNAVAILABLE":
+    case "AI_RATE_LIMITED":
+    case "AI_UNAVAILABLE":
+      return {
+        title: "Our AI reader is busy right now",
+        advice: "This photo was hard to read, and the AI reader that helps in that case is busy. Try again in a moment, or type the ingredients.",
+        details: error.message,
+      };
+    case "EXTRACTION_RATE_LIMITED":
+      return { title: "Too many photos at once", advice: error.message };
+    case "NETWORK_ERROR":
+      return { title: "Can't reach Label Lens", advice: error.message };
+    default:
+      return { title: "This photo can't be used", advice: error?.message ?? "Please try another photo." };
+  }
+}
 
 function Stepper({ current }) {
   return (
@@ -130,6 +150,9 @@ export default function Scan() {
   const [photos, setPhotos] = useState({ label: null, packaging: null });
   const [photoError, setPhotoError] = useState(null);
   const [category, setCategory] = useState("food");
+  const [categoryGuessed, setCategoryGuessed] = useState(false);
+  const [showPackaging, setShowPackaging] = useState(false);
+  const [showBarcode, setShowBarcode] = useState(false);
   const [audience, setAudience] = useState("adult");
   const [productName, setProductName] = useState("");
   const [barcode, setBarcode] = useState("");
@@ -227,14 +250,17 @@ export default function Scan() {
     const methods = [labelData?.method, packagingData?.method];
     setTextSource(methods.includes("vision") ? "vision" : "ocr");
     setAcknowledged(false);
+    const guess = guessCategory(f.ingredients, f.warnings, f.nutrition, f.other, f.productName, pack.other, pack.productName);
+    if (guess) setCategory(guess);
+    setCategoryGuessed(Boolean(guess));
   };
 
   /** Uploads the photo(s). The server runs OCR first and uses an AI image reader only if OCR fails. */
   const readLabel = async () => {
     if (!photos.label) return;
-    setExtraction({ running: true, stage: "Uploading and reading the label with OCR…", error: null, retryAfter: null, label: null, packaging: null });
+    setExtraction({ running: true, stage: "Reading your photo…", error: null, retryAfter: null, label: null, packaging: null });
     const hint = setTimeout(
-      () => setExtraction((current) => (current.running ? { ...current, stage: "Still reading… if OCR can't read it clearly, an AI image reader will try." } : current)),
+      () => setExtraction((current) => (current.running ? { ...current, stage: "Still reading… if the text is hard to read, our AI reader takes a look." } : current)),
       9000,
     );
     try {
@@ -242,7 +268,7 @@ export default function Scan() {
       let packagingData = null;
       let packagingError = null;
       if (photos.packaging) {
-        setExtraction((current) => ({ ...current, stage: "Reading the packaging photo…" }));
+        setExtraction((current) => ({ ...current, stage: "Reading the front of the pack…" }));
         try {
           packagingData = await extractionApi.extract(await prepareUpload(photos.packaging.file, photos.packaging.image), "packaging");
         } catch (error) {
@@ -291,6 +317,7 @@ export default function Scan() {
     setFields({ ...EMPTY_FIELDS, ingredients: product.ingredientsText ?? "" });
     if (!productName) setProductName([product.brand, product.name].filter(Boolean).join(" "));
     setTextSource("database");
+    setCategoryGuessed(false);
     setExtraction((current) => ({ ...current, label: null, packaging: null }));
     setAcknowledged(false);
     setStep(1);
@@ -298,6 +325,7 @@ export default function Scan() {
 
   const startManual = () => {
     setTextSource("manual");
+    setCategoryGuessed(false);
     setExtraction((current) => ({ ...current, label: null, packaging: null, error: null }));
     setStep(1);
   };
@@ -351,7 +379,12 @@ export default function Scan() {
   };
 
   const extractionError = extraction.error;
+  const extractionProblem = extractionError ? describeExtractionError(extractionError) : null;
   const sourceMeta = SOURCE_LABELS[textSource] ?? SOURCE_LABELS.manual;
+  const filledExtras = EXTRA_FIELDS.filter((key) => fields[key].trim()).length;
+  const quality = labelResult?.method === "ocr" ? labelResult.ocr?.confidence : null;
+  const qualityTone = quality >= 80 ? "good" : quality >= 65 ? "warn" : "bad";
+  const qualityLabel = { good: "Clear", warn: "Mostly clear", bad: "Hard to read" }[qualityTone];
 
   return (
     <div className="page scan-page">
@@ -364,100 +397,131 @@ export default function Scan() {
       </header>
 
       {step === 0 && (
-        <div className="scan-capture">
-          <section className="card capture-photos" aria-labelledby="photos-title">
-            <h2 id="photos-title" className="card-title">Photos</h2>
+        <div className="scan-start">
+          <section className="card scan-start-card" aria-labelledby="photos-title">
+            <div className="scan-start-head">
+              <h2 id="photos-title" className="card-title">Photo of the ingredient list</h2>
+              <p className="muted small">
+                Fit the whole list in the photo. We'll read the text for you, and you can fix anything we misread.
+              </p>
+            </div>
             {photoError && <Alert tone="bad" onDismiss={() => setPhotoError(null)}>{photoError}</Alert>}
             <PhotoSlot
               large
-              title="Ingredient label"
-              description="A sharp, well-lit photo of the ingredient list, filling the frame."
+              title="Ingredient list"
+              description="Take a photo, or upload one from your device."
               photo={photos.label}
               onSelect={(file) => selectPhoto("label", file)}
               onRemove={() => removePhoto("label")}
               busy={extraction.running}
               busyLabel={extraction.stage}
             />
-            <PhotoSlot
-              title="Front or packaging (optional)"
-              description="Helps check marketing claims and recycling symbols."
-              photo={photos.packaging}
-              onSelect={(file) => selectPhoto("packaging", file)}
-              onRemove={() => removePhoto("packaging")}
-            />
-            {extractionError && (
+            {photos.label && (
+              <Button size="lg" icon="scan" className="btn-block" onClick={readLabel} disabled={extraction.running} loading={extraction.running}>
+                Read the label
+              </Button>
+            )}
+            {extractionProblem && (
               <Alert
                 tone="bad"
-                title={EXTRACTION_ERROR_TITLES[extractionError.code] ?? "Upload failed"}
+                title={extractionProblem.title}
                 action={
                   <div className="alert-buttons">
+                    <Button size="sm" icon="refresh" onClick={readLabel} disabled={!photos.label || extraction.running}>
+                      Try again
+                    </Button>
                     <Button size="sm" variant="secondary" icon="edit" onClick={startManual}>Type ingredients instead</Button>
                   </div>
                 }
               >
-                {extractionError.message}
-                {extractionError.retryAfter ? ` (You can try again in about ${extractionError.retryAfter} s.)` : ""}
+                {extractionProblem.advice}
+                {extractionError.retryAfter ? ` You can try again in about ${extractionError.retryAfter} seconds.` : ""}
+                {extractionProblem.details && (
+                  <Disclosure summary="Details" className="error-details">
+                    <p className="small muted">{extractionProblem.details}</p>
+                  </Disclosure>
+                )}
               </Alert>
             )}
+            {showPackaging || photos.packaging ? (
+              <PhotoSlot
+                title="Front of the pack (optional)"
+                description="Helps us check claims like “natural” and the recycling symbols."
+                photo={photos.packaging}
+                onSelect={(file) => selectPhoto("packaging", file)}
+                onRemove={() => {
+                  removePhoto("packaging");
+                  setShowPackaging(false);
+                }}
+              />
+            ) : (
+              <button type="button" className="add-link" onClick={() => setShowPackaging(true)}>
+                <Icon name="plus" size={16} />
+                <span>
+                  Add a photo of the front of the pack <span className="muted">(optional)</span>
+                </span>
+              </button>
+            )}
             <ul className="photo-tips">
-              <li><Icon name="check" size={14} /> Hold the camera parallel to the label</li>
-              <li><Icon name="check" size={14} /> Avoid glare on shiny packaging</li>
-              <li><Icon name="check" size={14} /> Capture the whole ingredient list</li>
+              <li><Icon name="check" size={14} /> Hold the phone straight</li>
+              <li><Icon name="check" size={14} /> Avoid glare</li>
+              <li><Icon name="check" size={14} /> Include the whole list</li>
             </ul>
-            <p className="fine-print">
-              <Icon name="lock" size={14} /> Photos are read on our server with OCR. An AI image reader only sees a photo
-              if OCR can't read it.
-            </p>
           </section>
 
-          <section className="card capture-details" aria-labelledby="details-title">
-            <h2 id="details-title" className="card-title">About the product</h2>
-            <div className="stack-lg">
-              <div>
-                <span className="field-label">Product type</span>
-                <ChoiceChips options={CATEGORIES} value={category} onChange={setCategory} name="Product type" />
-              </div>
-              <div>
-                <span className="field-label">Who will use it?</span>
-                <ChoiceChips options={AUDIENCES} value={audience} onChange={setAudience} name="Who will use it" />
-              </div>
-              <Field label="Barcode" htmlFor="scan-barcode" optional hint="Look up verified data in Open Food Facts / Open Beauty Facts.">
-                <div className="input-row">
-                  <input id="scan-barcode" className="input" inputMode="numeric" value={barcode} onChange={(e) => setBarcode(e.target.value)} placeholder="e.g. 3017624010701" />
-                  <Button variant="secondary" icon="search" onClick={lookupBarcode} loading={lookup.status === "loading"} disabled={!barcode.trim()}>
-                    Look up
-                  </Button>
-                </div>
-              </Field>
-              {lookup.status === "error" && <Alert tone="warn">{lookup.error}</Alert>}
-              {lookup.product && (
-                <div className="db-card">
-                  <div className="db-card-head">
-                    <Badge tone="good" icon="shield-check">Verified record</Badge>
-                    <a href={lookup.product.sourceUrl} target="_blank" rel="noreferrer" className="text-link small">
-                      {lookup.product.sourceName} <Icon name="external-link" size={13} />
-                    </a>
-                  </div>
-                  <strong>{lookup.product.name}</strong>
-                  {lookup.product.brand && <span className="muted small">{lookup.product.brand}</span>}
-                  {lookup.product.ingredientsText ? (
-                    <Button size="sm" variant="secondary" onClick={useDatabaseRecord}>Use these ingredients</Button>
-                  ) : (
-                    <span className="muted small">No ingredient list in the database. Scan the label instead.</span>
-                  )}
-                </div>
-              )}
+          <section className="card scan-alt" aria-labelledby="alt-title">
+            <div>
+              <h2 id="alt-title" className="card-title">No photo?</h2>
+              <p className="muted small">Type the ingredients yourself, or look the product up by its barcode.</p>
             </div>
+            <div className="scan-alt-actions">
+              <Button variant="secondary" icon="edit" onClick={startManual} disabled={extraction.running}>
+                Type ingredients instead
+              </Button>
+              <Button variant="secondary" icon="barcode" onClick={() => setShowBarcode((value) => !value)} aria-expanded={showBarcode}>
+                Find by barcode
+              </Button>
+            </div>
+            {showBarcode && (
+              <div className="barcode-panel">
+                <div>
+                  <span className="field-label">What kind of product is it?</span>
+                  <ChoiceChips options={CATEGORIES} value={category} onChange={setCategory} name="Product type for barcode lookup" />
+                </div>
+                <Field label="Barcode number" htmlFor="scan-barcode" hint="The digits under the barcode. Looked up in Open Food Facts / Open Beauty Facts.">
+                  <div className="input-row">
+                    <input id="scan-barcode" className="input" inputMode="numeric" value={barcode} onChange={(e) => setBarcode(e.target.value)} placeholder="e.g. 3017624010701" />
+                    <Button variant="secondary" icon="search" onClick={lookupBarcode} loading={lookup.status === "loading"} disabled={!barcode.trim()}>
+                      Look up
+                    </Button>
+                  </div>
+                </Field>
+                {lookup.status === "error" && <Alert tone="warn">{lookup.error}</Alert>}
+                {lookup.product && (
+                  <div className="db-card">
+                    <div className="db-card-head">
+                      <Badge tone="good" icon="shield-check">Found in a product database</Badge>
+                      <a href={lookup.product.sourceUrl} target="_blank" rel="noreferrer" className="text-link small">
+                        {lookup.product.sourceName} <Icon name="external-link" size={13} />
+                      </a>
+                    </div>
+                    <strong>{lookup.product.name}</strong>
+                    {lookup.product.brand && <span className="muted small">{lookup.product.brand}</span>}
+                    {lookup.product.ingredientsText ? (
+                      <Button size="sm" variant="secondary" onClick={useDatabaseRecord}>Use these ingredients</Button>
+                    ) : (
+                      <span className="muted small">This record has no ingredient list. Scan the label instead.</span>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </section>
 
-          <div className="capture-actions">
-            <Button size="lg" icon="scan" onClick={readLabel} disabled={!photos.label || extraction.running} loading={extraction.running}>
-              Read label text
-            </Button>
-            <Button size="lg" variant="ghost" icon="edit" onClick={startManual} disabled={extraction.running}>
-              Type ingredients instead
-            </Button>
-          </div>
+          <p className="fine-print scan-privacy">
+            <Icon name="lock" size={14} /> Your photo is read on our server. Only if the text is hard to read does an AI
+            reader look at it.
+          </p>
         </div>
       )}
 
@@ -465,114 +529,152 @@ export default function Scan() {
         <div className="scan-review">
           <aside className="review-photos" aria-label="Your photos">
             {hasPhotos && textSource !== "manual" && textSource !== "database" ? (
-              <div className="review-photo-stack">
-                {[photos.label, photos.packaging].filter(Boolean).map((photo, index) => (
-                  <img key={index} src={photo.preview} alt={index === 0 ? "Label photo" : "Packaging photo"} />
-                ))}
-              </div>
+              <>
+                <p className="review-photos-hint">Compare with your photo</p>
+                <div className="review-photo-stack">
+                  {[photos.label, photos.packaging].filter(Boolean).map((photo, index) => (
+                    <img key={index} src={photo.preview} alt={index === 0 ? "Label photo" : "Packaging photo"} />
+                  ))}
+                </div>
+              </>
             ) : (
               <div className="review-no-photo">
                 <Icon name="file-text" size={24} />
-                <span>Type or paste the label text exactly as printed.</span>
+                <span>Type or paste the ingredients exactly as they're printed on the pack.</span>
               </div>
             )}
           </aside>
 
           <section className="card review-form" aria-labelledby="review-title">
             <div className="card-head">
-              <h2 id="review-title" className="card-title">Check the text</h2>
-              <Badge tone={textSource === "vision" ? "warn" : "info"} icon={sourceMeta.icon}>{sourceMeta.label}</Badge>
+              <h2 id="review-title" className="card-title">Check what we read</h2>
+              <Badge tone={sourceMeta.tone} icon={sourceMeta.icon}>{sourceMeta.label}</Badge>
             </div>
             <p className="muted small">
-              The analysis uses only this text. Fix any misread words; don't add anything that isn't on the label.
+              We only analyse this text. Fix any misread words, but don't add anything that isn't on the label.
             </p>
 
-            {labelResult?.method === "ocr" && labelResult.ocr?.confidence != null && (
-              <div className="confidence">
-                <span>OCR confidence</span>
-                <span className={`meter meter-${labelResult.ocr.confidence >= 80 ? "good" : labelResult.ocr.confidence >= 65 ? "warn" : "bad"}`}>
-                  <span style={{ width: `${Math.max(4, Math.min(100, labelResult.ocr.confidence))}%` }} />
+            {quality != null && (
+              <div className="confidence" title={`Text reader confidence: ${Math.round(quality)}%`}>
+                <span>Photo reading</span>
+                <span className={`meter meter-${qualityTone}`}>
+                  <span style={{ width: `${Math.max(4, Math.min(100, quality))}%` }} />
                 </span>
-                <strong>{Math.round(labelResult.ocr.confidence)}%</strong>
+                <strong>{qualityLabel} · {Math.round(quality)}%</strong>
               </div>
             )}
             {labelResult?.method === "vision" && (
-              <Alert tone="warn" title={`OCR couldn't read this photo (${OCR_STATUS[labelResult.ocr?.status] ?? "failed"}), so an AI image reader was used`}>
-                AI transcriptions can contain reading errors. Compare every line with the label before continuing.
+              <Alert tone="warn" title={`Our text reader couldn't read this photo (${OCR_STATUS[labelResult.ocr?.status] ?? "it failed"}), so our AI reader did`}>
+                AI reading can make mistakes or skip a line. Please compare each line with your photo.
               </Alert>
             )}
-            {labelResult?.qualityNotes?.filter((note) => labelResult.method !== "vision" || !note.startsWith("OCR could not")).map((note) => (
+            {labelResult?.qualityNotes?.filter((note) => !note.startsWith("OCR could not") && !note.startsWith("Some words may be misread")).map((note) => (
               <Alert key={note} tone="info">{note}</Alert>
             ))}
-            {extraction.packagingError && <Alert tone="warn" title="The packaging photo couldn't be read">{extraction.packagingError}</Alert>}
+            {extraction.packagingError && <Alert tone="warn" title="We couldn't read the front-of-pack photo">{extraction.packagingError}</Alert>}
             {visionRetry.error && <Alert tone="bad" onDismiss={() => setVisionRetry({ loading: false, error: null })}>{visionRetry.error}</Alert>}
 
-            {warnings.filter((w) => w.id !== "empty" && w.id !== "confidence").map((warning) => (
+            {warnings.filter((w) => w.id !== "empty").map((warning) => (
               <Alert key={warning.id} tone={warning.level === "block" ? "bad" : warning.level === "warn" ? "warn" : "info"}>
                 {warning.message}
               </Alert>
             ))}
 
-            <div className="stack-lg">
-              <Field label="Product name" htmlFor="rv-name" optional>
-                <input id="rv-name" className="input" value={productName} maxLength={150} onChange={(e) => setProductName(e.target.value)} placeholder="As shown on the pack" />
-              </Field>
-              <Field
-                label="Ingredients"
-                htmlFor="rv-ingredients"
-                hint={fields.ingredients.trim() ? `${countIngredients(fields.ingredients)} ingredients detected · ${fields.ingredients.length}/8000` : "Paste or type the ingredient list."}
-              >
-                <textarea
-                  id="rv-ingredients"
-                  className="input mono"
-                  rows={7}
-                  maxLength={8000}
-                  value={fields.ingredients}
-                  onChange={(e) => {
-                    setField("ingredients")(e.target.value);
-                    setAcknowledged(false);
+            <div className="review-block">
+              <div>
+                <span className="field-label">What kind of product is it?</span>
+                <ChoiceChips
+                  options={CATEGORIES}
+                  value={category}
+                  onChange={(value) => {
+                    setCategory(value);
+                    setCategoryGuessed(false);
                   }}
-                  placeholder="Ingredients: water, glycerin, …"
+                  name="Product type"
                 />
-              </Field>
+                {categoryGuessed && (
+                  <span className="field-hint guess-hint">
+                    <Icon name="sparkles" size={13} /> We picked this from the label. Change it if it's wrong.
+                  </span>
+                )}
+              </div>
+              <div>
+                <span className="field-label">Who will use it?</span>
+                <ChoiceChips options={AUDIENCES} value={audience} onChange={setAudience} name="Who will use it" />
+              </div>
+            </div>
+
+            <Field label="Product name" htmlFor="rv-name" optional>
+              <input id="rv-name" className="input" value={productName} maxLength={150} onChange={(e) => setProductName(e.target.value)} placeholder="As shown on the pack" />
+            </Field>
+            <Field
+              label="Ingredients"
+              htmlFor="rv-ingredients"
+              hint={fields.ingredients.trim() ? `${countIngredients(fields.ingredients)} ingredients found` : "Paste or type the ingredient list."}
+            >
+              <textarea
+                id="rv-ingredients"
+                className="input ingredients-input"
+                rows={6}
+                maxLength={8000}
+                value={fields.ingredients}
+                onChange={(e) => {
+                  setField("ingredients")(e.target.value);
+                  setAcknowledged(false);
+                }}
+                placeholder="Ingredients: water, glycerin, …"
+              />
+            </Field>
+
+            <Disclosure
+              className="more-fields"
+              summary={
+                <>
+                  More from the label
+                  <span className="more-fields-count">
+                    {filledExtras > 0 ? `${filledExtras} filled in from your photo` : "optional"}
+                  </span>
+                </>
+              }
+            >
               <div className="form-grid">
-                <Field label="Allergy information" htmlFor="rv-allergens" optional hint="e.g. Contains / May contain statements.">
+                <Field label="Allergy information" htmlFor="rv-allergens" hint="“Contains” or “May contain” lines.">
                   <textarea id="rv-allergens" className="input" rows={2} maxLength={2000} value={fields.allergens} onChange={(e) => setField("allergens")(e.target.value)} />
                 </Field>
-                <Field label="Warnings" htmlFor="rv-warnings" optional>
+                <Field label="Warnings" htmlFor="rv-warnings">
                   <textarea id="rv-warnings" className="input" rows={2} maxLength={3000} value={fields.warnings} onChange={(e) => setField("warnings")(e.target.value)} />
                 </Field>
-                <Field label="Nutrition information" htmlFor="rv-nutrition" optional>
-                  <textarea id="rv-nutrition" className="input mono" rows={3} maxLength={4000} value={fields.nutrition} onChange={(e) => setField("nutrition")(e.target.value)} />
+                <Field label="Nutrition" htmlFor="rv-nutrition">
+                  <textarea id="rv-nutrition" className="input" rows={3} maxLength={4000} value={fields.nutrition} onChange={(e) => setField("nutrition")(e.target.value)} />
                 </Field>
-                <Field label="Manufacturer" htmlFor="rv-manufacturer" optional>
+                <Field label="Made by" htmlFor="rv-manufacturer">
                   <textarea id="rv-manufacturer" className="input" rows={3} maxLength={2000} value={fields.manufacturer} onChange={(e) => setField("manufacturer")(e.target.value)} />
                 </Field>
               </div>
-              <Field label="Other label text" htmlFor="rv-other" optional hint="Claims, directions, recycling markings (e.g. “PET 1”).">
+              <Field label="Other text on the pack" htmlFor="rv-other" hint="Claims, directions, recycling marks (e.g. “PET 1”).">
                 <textarea id="rv-other" className="input" rows={3} maxLength={6000} value={fields.other} onChange={(e) => setField("other")(e.target.value)} />
               </Field>
+            </Disclosure>
 
-              {labelResult?.visionRetryAvailable && labelResult.method === "ocr" && (
-                <div className="review-tools">
-                  <Button size="sm" variant="secondary" icon="sparkles" onClick={askAiToRead} loading={visionRetry.loading}>
-                    Text looks wrong? Ask the AI image reader
-                  </Button>
-                </div>
-              )}
+            {labelResult?.visionRetryAvailable && labelResult.method === "ocr" && (
+              <div className="review-tools">
+                <Button size="sm" variant="ghost" icon="sparkles" onClick={askAiToRead} loading={visionRetry.loading}>
+                  Text looks wrong? Let our AI reader try
+                </Button>
+              </div>
+            )}
 
-              {needsAck && (
-                <label className="ack">
-                  <input type="checkbox" checked={acknowledged} onChange={(e) => setAcknowledged(e.target.checked)} />
-                  <span>I've compared this text with the label and it is correct as written.</span>
-                </label>
-              )}
-              {waitSeconds > 0 && (
-                <Alert tone="info" title="One analysis per minute">
-                  You can start your next analysis in {waitSeconds} second{waitSeconds === 1 ? "" : "s"}. Your text is kept.
-                </Alert>
-              )}
-            </div>
+            {needsAck && (
+              <label className="ack">
+                <input type="checkbox" checked={acknowledged} onChange={(e) => setAcknowledged(e.target.checked)} />
+                <span>I've compared this text with the label and it's correct as written.</span>
+              </label>
+            )}
+            {waitSeconds > 0 && (
+              <Alert tone="info" title="One analysis per minute">
+                You can start your next analysis in {waitSeconds} second{waitSeconds === 1 ? "" : "s"}. Your text is kept.
+              </Alert>
+            )}
 
             <div className="review-actions">
               <Button variant="ghost" icon="arrow-left" onClick={() => setStep(0)}>
@@ -610,8 +712,8 @@ export default function Scan() {
                 <div>
                   <h2>Analysing your product</h2>
                   <p className="muted">
-                    Comparing the label text with your profile, checking claims and packaging, then validating the AI's
-                    answer. This usually takes 10–30 seconds.
+                    Checking the ingredients against your profile, looking at the claims and packaging, then
+                    double-checking the answer. This usually takes 10–30 seconds.
                   </p>
                 </div>
               </div>

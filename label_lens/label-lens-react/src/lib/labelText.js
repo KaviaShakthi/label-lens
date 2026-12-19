@@ -56,7 +56,7 @@ export function assessText({ ingredients, confidence, foundHeading, source }) {
     warnings.push({
       level: "warn",
       id: "confidence",
-      message: `OCR confidence is low (${Math.round(confidence)}%). Compare the text with the photo carefully.`,
+      message: `Parts of the photo were hard to read (${Math.round(confidence)}% clear). Compare the text with the photo carefully.`,
     });
   }
   if ((source === "ocr" || source === "vision") && foundHeading === false) {
@@ -83,3 +83,44 @@ export function assessText({ ingredients, confidence, foundHeading, source }) {
   }
   return warnings;
 }
+
+/** Words that are typical for each product type, used to pre-select the type after a photo is read. */
+const CATEGORY_HINTS = {
+  cosmetic: [
+    "aqua", "glycerin", "cetearyl", "parfum", "dimethicone", "phenoxyethanol", "paraben", "carbomer", "tocopheryl",
+    "butyrospermum", "caprylic", "cetyl alcohol", "stearyl", "hyaluronic", "niacinamide", "panthenol", "allantoin",
+    "for external use", "avoid contact with eyes", "lotion", "moisturis", "moisturiz", "serum", "spf",
+  ],
+  personal_care: [
+    "shampoo", "conditioner", "toothpaste", "deodorant", "body wash", "shower gel", "hand wash", "soap",
+    "sodium lauryl sulfate", "sodium laureth sulfate", "cocamidopropyl betaine", "sodium fluoride",
+  ],
+  food: [
+    "sugar", "salt", "flour", "wheat", "milk", "cocoa", "oats", "honey", "emulsifier", "lecithin", "flavouring",
+    "flavoring", "starch", "kcal", "protein", "carbohydrate", "per 100 g", "per 100g", "best before", "nutrition",
+    "sweetener", "acidity regulator", "vegetable oil", "sunflower oil", "palm oil", "whey", "yeast", "vinegar",
+  ],
+  supplement: [
+    "capsule", "tablet", "softgel", "food supplement", "dietary supplement", "daily dose", "recommended daily",
+    "nrv", "do not exceed", "per serving",
+  ],
+  household: [
+    "detergent", "bleach", "hypochlorite", "surfactant", "dishwasher", "laundry", "disinfect", "biocide",
+    "fabric", "harmful to aquatic", "corrosive", "cleaner",
+  ],
+};
+
+/**
+ * Best guess of the product type from label text, or null when the text gives no clear signal.
+ * Only a convenience: the user sees the guess and can change it.
+ */
+export function guessCategory(...texts) {
+  const text = ` ${texts.filter(Boolean).join(" ").toLowerCase()} `;
+  if (text.trim().length < 10) return null;
+  const scores = Object.entries(CATEGORY_HINTS)
+    .map(([category, words]) => [category, words.filter((word) => text.includes(word)).length])
+    .sort((a, b) => b[1] - a[1]);
+  const [best, second] = scores;
+  return best[1] >= 2 && best[1] > second[1] ? best[0] : null;
+}
+

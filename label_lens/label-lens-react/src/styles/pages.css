@@ -979,3 +979,58 @@
   .input-row { flex-direction: column; }
   .label-fact { grid-template-columns: 1fr; gap: 4px; }
 }
+
+/* =====================================================================
+   Friendlier scan flow and results (simplified layout)
+   ===================================================================== */
+
+/* Scan, step 1: one focused photo card, alternatives below */
+.scan-start { display: grid; gap: 16px; max-width: 720px; width: 100%; margin: 0 auto; }
+.scan-start-card { display: grid; gap: 14px; }
+.scan-start-head { display: grid; gap: 4px; }
+.scan-start-head .card-title, .scan-alt .card-title { margin: 0; }
+.btn-block { width: 100%; justify-content: center; }
+.add-link {
+  display: inline-flex; align-items: flex-start; gap: 8px; justify-self: start; padding: 6px 2px; text-align: left;
+  border: none; background: none; color: var(--brand-500); font-weight: 650; font-size: 0.92rem; cursor: pointer;
+}
+.add-link:hover { text-decoration: underline; }
+.add-link .muted { font-weight: 500; }
+.add-link > .icon { flex: none; margin-top: 3px; }
+.scan-alt { display: grid; gap: 12px; }
+.scan-alt-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.barcode-panel { display: grid; gap: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+.scan-privacy { justify-content: center; text-align: center; margin: 0; }
+.alert-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.error-details { margin-top: 8px; }
+
+/* Scan, step 2: check the text */
+.review-photos-hint {
+  margin: 0 0 8px; font-size: 0.78rem; font-weight: 700; color: var(--text-3);
+  text-transform: uppercase; letter-spacing: 0.06em;
+}
+.review-block { display: grid; gap: 14px; padding: 14px; border-radius: var(--radius); background: var(--surface-2); }
+.guess-hint { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; color: var(--brand-500); }
+.ingredients-input { font-size: 0.97rem; line-height: 1.6; }
+.more-fields { border: 1px solid var(--border); border-radius: var(--radius); padding: 0 14px 12px; margin-top: 0; }
+.more-fields .disclosure-trigger { padding: 12px 0 0; color: var(--text); font-size: 0.95rem; }
+.more-fields:not(.is-open) .disclosure-trigger { padding-bottom: 0; }
+.more-fields:not(.is-open) { padding-bottom: 12px; }
+.more-fields-count { margin-left: 10px; font-weight: 500; color: var(--text-3); font-size: 0.85rem; }
+
+/* Results: the reasons behind the verdict, right under it */
+.summary-reasons { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 6px; }
+.summary-reasons li { display: flex; align-items: flex-start; gap: 8px; font-weight: 600; font-size: 0.95rem; }
+.summary-reasons li > .icon { flex: none; margin-top: 3px; }
+.reason-text { min-width: 0; }
+.reason-text .badge { margin-left: 8px; vertical-align: 2px; }
+.summary-reasons li.tone-bad .icon { color: var(--bad); }
+.summary-reasons li.tone-warn .icon { color: var(--warn); }
+.summary-reasons li.tone-good .icon { color: var(--good); }
+.criteria-disclosure { margin: 0 0 8px; }
+
+@media (max-width: 720px) {
+  .scan-alt-actions .btn { flex: 1 1 100%; }
+  .review-photo-stack img { max-height: 200px; }
+  .summary-media { display: none; }
+}

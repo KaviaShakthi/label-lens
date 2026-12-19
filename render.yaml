@@ -25,14 +25,10 @@ services:
         value: qwen/qwen3.8-27b
       - key: GROQ_VISION_MODEL
         value: qwen/qwen3.8-27b
-      - key: FALLBACK_LLM_API_KEY
-        sync: false
-      - key: FALLBACK_LLM_MODEL
-        sync: false
-      - key: FALLBACK_LLM_VISION_MODEL
-        sync: false
+      # Optional backup AI provider: add FALLBACK_LLM_API_KEY / FALLBACK_LLM_MODEL / FALLBACK_LLM_VISION_MODEL
+      # (and FALLBACK_LLM_BASE_URL) in the dashboard later; without them the app uses Groq only.
       - key: PRODUCT_LOOKUP_USER_AGENT
-        sync: false
+        value: "LabelLens/1.0 (https://github.com/KaviaShakthi/label-lens)"
       # Free-plan tuning. OCR needs more CPU than 0.1, so photos go straight to the AI image reader.
       # On a paid instance (1 CPU / 1 GB or more) set OCR_ENGINE=tesseract and drop the memory caps.
       - key: OCR_ENGINE

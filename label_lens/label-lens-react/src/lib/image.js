@@ -2,6 +2,8 @@ export const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_INPUT_BYTES = 25 * 1024 * 1024;
 /** Server limit is MAX_IMAGE_SIZE (8 MB by default); larger photos are re-encoded in the browser first. */
 const UPLOAD_LIMIT_BYTES = 7.5 * 1024 * 1024;
+/** Longer side in pixels. Plenty for reading a label; keeps uploads fast and server memory low. */
+const MAX_UPLOAD_SIDE = 3200;
 
 export function validateImageFile(file) {
   if (!file) return "No file selected.";
@@ -36,13 +38,14 @@ export function loadImage(file) {
 }
 
 /**
- * Returns the file to upload: the original photo when it fits the server limit, otherwise a
- * high-quality JPEG re-encode (max 3200 px) so large phone photos still work. The server
- * validates and processes whatever it receives.
+ * Returns the file to upload: the original photo when it is small enough, otherwise a high-quality
+ * JPEG re-encode with the longer side at most 3200 px, so large phone photos upload quickly.
+ * The server validates and processes whatever it receives.
  */
 export async function prepareUpload(file, image) {
-  if (file.size <= UPLOAD_LIMIT_BYTES) return file;
-  const scale = Math.min(1, 3200 / Math.max(image.naturalWidth, image.naturalHeight));
+  const longSide = Math.max(image.naturalWidth, image.naturalHeight);
+  if (file.size <= UPLOAD_LIMIT_BYTES && longSide <= MAX_UPLOAD_SIDE) return file;
+  const scale = Math.min(1, MAX_UPLOAD_SIDE / longSide);
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(image.naturalWidth * scale);
   canvas.height = Math.round(image.naturalHeight * scale);

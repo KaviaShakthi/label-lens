@@ -1,38 +1,49 @@
-# Render Blueprint (optional). MySQL is not provided by Render: point DB_URL at a managed MySQL 8 server.
+# Render Blueprint: one Docker web service (React build + Spring Boot API + Tesseract).
+# Render has no managed MySQL: point DB_URL at a MySQL-compatible database, for example a free
+# TiDB Cloud Starter cluster (see "Free deployment" in README.md).
 services:
   - type: web
     name: label-lens
     runtime: docker
+    plan: free            # 512 MB RAM, 0.1 CPU, sleeps after 15 min without visitors
+    region: singapore
     dockerfilePath: ./Dockerfile
     healthCheckPath: /actuator/health
     envVars:
       - key: SPRING_PROFILES_ACTIVE
         value: prod
-      - key: GROQ_API_KEY
-        sync: false
-      - key: GROQ_MODEL
-        sync: false
-      - key: GROQ_VISION_MODEL
-        sync: false
-      - key: FALLBACK_LLM_API_KEY
-        sync: false
-      - key: FALLBACK_LLM_MODEL
-        sync: false
-      - key: FALLBACK_LLM_VISION_MODEL
-        sync: false
-      - key: FALLBACK_LLM_BASE_URL
-        sync: false
-      - key: FALLBACK_LLM_PROVIDER_NAME
-        sync: false
-      - key: PRODUCT_LOOKUP_USER_AGENT
-        sync: false
+      # Secrets: entered in the Render dashboard, never stored in Git
       - key: DB_URL
         sync: false
       - key: DB_USERNAME
         sync: false
       - key: DB_PASSWORD
         sync: false
-      - key: AUTH_COOKIE_SECURE
-        value: "true"
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: qwen/qwen3.8-27b
+      - key: GROQ_VISION_MODEL
+        value: qwen/qwen3.8-27b
+      - key: FALLBACK_LLM_API_KEY
+        sync: false
+      - key: FALLBACK_LLM_MODEL
+        sync: false
+      - key: FALLBACK_LLM_VISION_MODEL
+        sync: false
+      - key: PRODUCT_LOOKUP_USER_AGENT
+        sync: false
+      # Free-plan tuning. OCR needs more CPU than 0.1, so photos go straight to the AI image reader.
+      # On a paid instance (1 CPU / 1 GB or more) set OCR_ENGINE=tesseract and drop the memory caps.
+      - key: OCR_ENGINE
+        value: none
+      - key: JAVA_TOOL_OPTIONS
+        value: "-XX:MaxRAMPercentage=55 -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=48m -Xss512k -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:+ExitOnOutOfMemoryError -Duser.timezone=UTC"
+      - key: DB_POOL_SIZE
+        value: "3"
+      - key: SERVER_TOMCAT_THREADS_MAX
+        value: "20"
+      - key: MAX_IMAGE_PIXELS
+        value: "16000000"
       - key: ANALYSIS_RATE_LIMIT_SECONDS
         value: "60"

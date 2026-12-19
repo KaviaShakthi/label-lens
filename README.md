@@ -149,6 +149,27 @@ tesseract-ocr` / `brew install tesseract`); the Docker image already does this.
 The analysis rate limit is enforced in MySQL, so it holds across several instances. The upload limiter
 (`EXTRACTION_RATE_LIMIT_PER_MINUTE`) is per instance.
 
+### Free deployment (Render + TiDB Cloud)
+
+Everything below has a free plan and needs no credit card.
+
+| Part | Service | Free plan |
+|---|---|---|
+| App (Docker) | [Render](https://render.com) web service | 512 MB RAM, 0.1 CPU, sleeps after 15 min idle (first visit then takes about a minute) |
+| Database | [TiDB Cloud Starter](https://tidbcloud.com) | MySQL-compatible, 5 GiB, TLS on port 4000 |
+| AI | [Groq](https://console.groq.com) | per-model rate limits |
+
+1. **Database:** create a TiDB Cloud Starter cluster (region close to the app, e.g. Singapore). Under *Connect*,
+   copy the host, user and generated password. `DB_URL` is
+   `jdbc:mysql://<host>:4000/labellens?sslMode=VERIFY_IDENTITY&createDatabaseIfNotExist=true&connectionTimeZone=UTC&characterEncoding=UTF-8`.
+2. **App:** on Render choose *New → Blueprint*, select this repository and enter the values `render.yaml` asks for
+   (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `GROQ_API_KEY`, optional fallback provider). The first build takes
+   about 10–15 minutes; Flyway creates the tables on the first start.
+
+The free plan's 0.1 CPU is too little for Tesseract, so `render.yaml` sets `OCR_ENGINE=none`: photos are read
+by the AI image reader directly, and the app still labels that text as AI-read for the user to check. On an
+instance with 1 CPU / 1 GB or more, set `OCR_ENGINE=tesseract` to restore OCR-first reading.
+
 ---
 
 ## 5. API

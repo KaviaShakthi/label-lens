@@ -8,7 +8,13 @@ Tesseract 5 OCR (Tess4J). **AI:** any OpenAI-compatible Chat Completions provide
 provider is used automatically when Groq fails. **Frontend:** React 19 + Vite 8.
 **Verified product data:** Open Food Facts / Open Beauty Facts.
 
-![Results](docs/results-desktop.png)
+| Scan a label | Check what was read | Personalised result |
+|---|---|---|
+| ![Scan](docs/scan-start.png) | ![Check the text](docs/scan-review.png) | ![Results](docs/results-desktop.png) |
+
+**Features:** OCR-first label reading with an AI vision fallback · editable text review · ingredient analysis in plain
+language · personal suitability check against allergies and preferences · greenwashing check of marketing claims ·
+verified alternatives from Open Food Facts / Open Beauty Facts · packaging disposal guide · scan history.
 
 ---
 
@@ -91,12 +97,6 @@ All secrets come from environment variables. The React app never receives a key.
 
 Other tunables (timeouts, retries, OCR thresholds, pool sizes, CSP) are listed with defaults in
 `label-lens-backend/src/main/resources/application.properties`.
-
-> **Security note – revoke the old Groq key.** A Groq key was stored in plain text in
-> `label-lens-backend/.idea/workspace.xml` and inside `label-lens-backend.zip`. Both copies have been removed, but
-> removing a key from files does **not** disable it: it may still exist in OneDrive version history, other copies
-> of the ZIP, backups or a Git history. Revoke it in the Groq console (API Keys), create a new key and put the new
-> one only in `.env` / your hosting environment.
 
 ---
 
@@ -198,7 +198,7 @@ Important codes: `IMAGE_TOO_LARGE` 413, `UNSUPPORTED_IMAGE_TYPE` 415, `IMAGE_COR
 extraction with vision fallback (replaces in-browser Tesseract.js and photo-to-LLM analysis), provider-independent
 LLM layer with automatic fallback, one analysis per minute enforced atomically in MySQL, image/input validation,
 HttpOnly cookie sessions with CSRF protection (replaces bearer tokens in `localStorage`), production profile,
-security headers, health checks, Docker/Render files, removal of the exposed key.
+security headers, health checks, Docker/Render files, all secrets in environment variables only.
 
 **First upgrade.** Fixed the LLM result never reaching the UI (Jackson 2 `JsonNode`s serialised by Boot's
 Jackson 3), aligned prompt schema and UI, added server-side validation of AI output, consistent error model,

@@ -1,5 +1,7 @@
 # Label Lens
 
+**Live demo:** https://label-lens-n6ke.onrender.com — free hosting, so the first visit after a quiet period takes about a minute to wake up.
+
 Personalised product-label analysis: photograph a label, check the extracted text, and get an analysis of the
 ingredients, marketing claims, suitability for your profile, verified alternatives and packaging disposal.
 
